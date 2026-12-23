@@ -12,6 +12,34 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U address_user -d address_manager"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: address-manager-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://address_user:dev_password_123@db:5432/address_manager?sslmode=disable
+      MIGRATION_DATABASE_URL: pgx5://address_user:dev_password_123@db:5432/address_manager?sslmode=disable
+      JWT_SECRET: development-secret-change-before-production
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: address-manager-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
 
 volumes:
   postgres_data:
